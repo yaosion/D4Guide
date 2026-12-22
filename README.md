@@ -4,7 +4,7 @@
 
 D4Guide 是一个 Windows 桌面工具。粘贴暗黑核的公开构筑（BD）链接，就能查看整套巅峰盘、接盘顺序、旋转角度和雕文。同一链接里有多套方案时，导入一次就能切换。你可以只看静态路线，也可以按 `F8` 开启画面跟随。所有加点都由你手动完成。
 
-[下载 Windows 单文件版](https://github.com/yaosion/D4Guide/releases/latest) · **当前版本** 2.2 · **平台** Windows x64 · **作者** 阿一
+[下载 Windows 单文件版](https://github.com/yaosion/D4Guide/releases/latest) · **当前版本** 2.2 · **平台** Windows x64 · **作者** 阿一 **邮箱**hgzszy@163.com
 
 > D4Guide 是玩家制作的第三方工具，与暴雪和暗黑核没有官方关联。使用前请了解所在服务器的规则并阅读[暴雪关于第三方软件的公告](https://us.forums.blizzard.com/en/d4/t/a-notice-regarding-unauthorized-game-modifying-software-in-diablo-iv/102121)。本项目无法保证账号不受处罚。
 
