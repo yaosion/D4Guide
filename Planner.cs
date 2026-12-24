@@ -23,7 +23,7 @@ public class Board {
     }
 }
 public class Catalog {
-    public string wait,error;
+    public string wait,error,buildTitle;
     public int selected;
     public Plan[] variants;
     public void Validate() {
@@ -34,7 +34,19 @@ public class Catalog {
         }
     }
 }
+public class Affix {
+    public string text;
+    public bool master,greater,tempered;
+    public override string ToString() {
+        return (master?"【精造】":"")+(greater?"★ ":"")+(tempered?"[回火] ":"")+text;
+    }
+}
+public class Equipment {
+    public string kind,name,sockets;
+    public Affix[] affixes;
+}
 public class Plan {
+    public Equipment[] gear=new Equipment[0];
     public string title,error;
     public Board[] boards;
     public void Validate() {
@@ -52,11 +64,11 @@ public static class Planner {
         Uri uri;
         if(!Uri.TryCreate(input.Trim(),UriKind.Absolute,out uri) || uri.Scheme!="https" ||
             uri.Host!="www.d2core.com" && uri.Host!="d2core.com" || uri.AbsolutePath.TrimEnd('/')!="/d4/planner")
-            throw new Exception("请粘贴暗黑核 D4 模拟器链接");
+            throw new FormatException("请粘贴暗黑核 D4 模拟器链接");
         var q=HttpUtility.ParseQueryString(uri.Query);
         string id=q["bd"]??"", variant=q["var"]??"1";
         if(!Regex.IsMatch(id,@"\A[a-zA-Z0-9_-]{1,64}\z") || !Regex.IsMatch(variant,@"\A[1-9][0-9]{0,3}\z"))
-            throw new Exception("链接的 bd 或 var 无效");
+            throw new FormatException("链接的 bd 或 var 无效");
         return "https://www.d2core.com/d4/planner?bd="+id+"&var="+variant;
     }
     public static async Task<Catalog> Load(WebView2 view,string input) {

@@ -6,15 +6,16 @@ using System.Runtime.CompilerServices;
 using System.Reflection;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("巅峰盘左侧参考窗")]
-[assembly: AssemblyProduct("D4Guide · 巅峰盘左侧参考窗")]
+[assembly: AssemblyTitle(Program.Name)]
+[assembly: AssemblyProduct(Program.Name)]
 [assembly: AssemblyCompany("阿一")]
 [assembly: AssemblyDescription(Portable.Credit)]
 [assembly: AssemblyCopyright(Portable.Credit)]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 static class Program {
+    public const string Name="暗黑四 桌面BD小助手";
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [STAThread] static int Main(string[] args) {
         SetProcessDPIAware();
@@ -25,7 +26,7 @@ static class Program {
             return Run(args);
         } catch(Exception ex) {
             if(args.Length==0)MessageBox.Show("程序启动失败。\n"+ex.Message,
-                "巅峰盘左侧参考窗",MessageBoxButtons.OK,MessageBoxIcon.Error);
+                Name,MessageBoxButtons.OK,MessageBoxIcon.Error);
             else Console.Error.WriteLine(ex);
             return 1;
         }
@@ -46,12 +47,17 @@ static class Program {
                         foreach(var entry in catalog.variants)
                             Console.WriteLine("{0} / {1} {2}",entry.title,entry.boards.Length,entry.error);
                         var p=catalog.variants[catalog.selected];
-                        Console.WriteLine(p.title);
+                        Console.WriteLine(catalog.buildTitle+" / "+p.title);
                         foreach(var b in p.boards)
                             Console.WriteLine("{0} ({1},{2}) {3}/{4} {5}",b,b.x,b.y,b.nodes.Count(n=>n.active),
                                 b.nodes.Length,string.Join(",",b.nodes.Select(n=>n.type).Distinct()));
                         host.DisplayPlan(catalog,args.Length>1?args[1]:Planner.Example);
                         host.CheckVariants();
+                        if(args.Contains("--gear") || args.Contains("--masterworked")) {
+                            host.ShowGear(true,args.Contains("--masterworked"));
+                            foreach(var item in p.gear)
+                                Console.WriteLine("{0} {1}  {2}  {3}",item.kind,item.name,item.sockets,string.Join(" / ",item.affixes.AsEnumerable()));
+                        }
                         if(args.Contains("--vision") && p.boards.Length>0) {
                             using(var scan=new AutoFollow(Screen.FromControl(host).WorkingArea,host.Right,p)) {
                                 var hit=scan.Capture();
@@ -60,7 +66,7 @@ static class Program {
                         }
                         using(var preview=new System.Drawing.Bitmap(host.Width,host.Height)) {
                             host.DrawToBitmap(preview,new System.Drawing.Rectangle(0,0,host.Width,host.Height));
-                            if(args.Length>2 && args[2]!="--vision")
+                            if(args.Length>2 && !args[2].StartsWith("--"))
                                 using(var file=new System.IO.FileStream(args[2],System.IO.FileMode.CreateNew))
                                     preview.Save(file,System.Drawing.Imaging.ImageFormat.Png);
                         }

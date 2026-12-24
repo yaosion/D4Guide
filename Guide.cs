@@ -9,7 +9,12 @@ public class Guide : Form {
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h,int id);
     [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int GetStyle(IntPtr h,int index);
     [DllImport("user32.dll",EntryPoint="SetWindowLongW")] static extern int SetStyle(IntPtr h,int index,int style);
-    readonly TextBox link=new TextBox {Text=Planner.Example};
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    static extern IntPtr SendMessage(IntPtr handle,int message,IntPtr wParam,string text);
+    readonly TextBox link=new TextBox();
+    readonly Button history=new Button();
+    readonly RecentBuilds recent=new RecentBuilds(System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"D4Guide"));
     readonly ComboBox boards=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList};
     readonly ComboBox variants=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList};
     Catalog catalog;
@@ -17,6 +22,13 @@ public class Guide : Form {
     AutoFollow auto;
     int misses;
     readonly Map map=new Map {Dock=DockStyle.Fill};
+    readonly EquipmentPanel gear=new EquipmentPanel {Dock=DockStyle.Fill,Visible=false};
+    readonly Panel bottom=new Panel{Dock=DockStyle.Bottom,Height=170};
+    readonly Panel gearFooter=new Panel{Dock=DockStyle.Bottom,Height=42,Visible=false};
+    readonly Button switchPage=new Button(),overview=new Button();
+    readonly Label summary=new Label();
+    readonly CheckBox filter=new CheckBox{Text="仅显示精造词条"};
+    bool showingGear;
     readonly Label title=new Label(),status=new Label(),keys=new Label();
     readonly Timer tick=new Timer {Interval=40};
     readonly Button follow=new Button(),import=new Button();
@@ -28,7 +40,9 @@ public class Guide : Form {
     string keyInfo;
 
     public Guide() {
-        Text="巅峰盘  /  左侧参考  2.2";
+        Text=Program.Name+"  2.5";
+        Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        link.HandleCreated+=(s,e)=>SendMessage(link.Handle,0x1501,new IntPtr(1),"在这里输入bd主页链接");
         TopMost=true;
         StartPosition=FormStartPosition.Manual;
         MinimumSize=new Size(376,520);
@@ -38,17 +52,30 @@ public class Guide : Form {
         var screen=Screen.FromPoint(Cursor.Position).WorkingArea;
         Bounds=new Rectangle(screen.Left,screen.Top,Math.Max(376,Math.Min(650,screen.Width-1920>=400?screen.Width-1920:screen.Width/4)),screen.Height);
         var top=new Panel{Dock=DockStyle.Top,Height=151};
-        var bottom=new Panel{Dock=DockStyle.Bottom,Height=170};
-        Controls.Add(map);Controls.Add(top);Controls.Add(bottom);
-        Row(top,title,8,25,0);
+        Controls.Add(gear);Controls.Add(map);Controls.Add(top);Controls.Add(bottom);Controls.Add(gearFooter);
+        Row(top,title,8,25,84);
+        ActionButton(top,switchPage,"装备",10,3,76,()=>ShowGear(!showingGear),true);
+        switchPage.BackColor=Color.Teal;
         title.ForeColor=Color.PaleTurquoise;
+        title.UseMnemonic=false;
         title.Text="暗黑核  /  粘贴链接后导入所有方案";
-        Row(top,link,41,25,76);
+        Row(top,link,41,25,136);
+        ActionButton(top,history,"历史",82,37,54,ShowHistory,true);
         Row(top,variants,76,28,0);
         Row(top,boards,111,28,76);
         variants.SelectedIndexChanged+=(s,e)=>SelectVariant();
         ActionButton(top,import,"导入",10,37,66,LoadPlan,true);
-        ActionButton(top,new Button(),"全览",10,107,66,()=>{Stop();map.Fit();},true);
+        ActionButton(top,overview,"全览",10,107,66,()=>{Stop();map.Fit();},true);
+        filter.SetBounds(12,109,146,28);
+        summary.SetBounds(162,109,top.Width-174,28);
+        summary.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
+        summary.TextAlign=ContentAlignment.MiddleRight;
+        summary.ForeColor=Color.Wheat;
+        top.Controls.Add(filter);top.Controls.Add(summary);
+        filter.Visible=summary.Visible=false;
+        filter.CheckedChanged+=(s,e)=>RefreshGear();
+        Row(gearFooter,new Label{Text="★ 太古     F6 显隐     F9 鼠标穿透",ForeColor=Color.LightSteelBlue},7,28,76);
+        ActionButton(gearFooter,new Button(),"说明",10,5,66,ShowHelp,true);
         boards.SelectionChangeCommitted+=(s,e)=>CenterBoard();
         map.MouseDown+=(s,e)=>Stop();
         Row(bottom,new Label{Text="金色  路线    ·    紫色  插槽    ·    橙色  传奇    ·    青色  起点",ForeColor=Color.Wheat},7,23,0);
@@ -116,11 +143,35 @@ public class Guide : Form {
             dialog.ShowDialog(this);
         }
     }
+    void ShowHistory() {
+        try {
+            var entries=recent.Read();
+            var menu=new ContextMenuStrip();
+            menu.Closed+=(s,e)=>BeginInvoke(new Action(menu.Dispose));
+            if(entries.Count==0)menu.Items.Add("暂无成功导入的 BD").Enabled=false;
+            foreach(var entry in entries) {
+                string caption=entry.Title.Length>36?entry.Title.Substring(0,36)+"…":entry.Title;
+                var item=menu.Items.Add(caption.Replace("&","&&"));
+                item.ToolTipText=entry.Title+Environment.NewLine+entry.Url;
+                item.Click+=(s,e)=>{link.Text=entry.Url;LoadPlan();};
+            }
+            if(entries.Count>0) {
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add("清空历史").Click+=(s,e)=>{
+                    if(MessageBox.Show(this,"清空本机的 BD 导入历史？",Text,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                    try {recent.Clear();}
+                    catch(Exception ex) {MessageBox.Show(this,"清空历史失败："+ex.Message,Text);}
+                };
+            }
+            menu.Show(history,0,history.Height);
+        } catch(Exception ex) {MessageBox.Show(this,"读取历史失败："+ex.Message,Text);}
+    }
     async void LoadPlan() {
         if(loading)return;
         Stop();
         loading=true;
-        import.Enabled=link.Enabled=false;
+        history.Enabled=import.Enabled=link.Enabled=variants.Enabled=false;
+        import.Text="加载中";
         status.Text="正在加载暗黑核公开方案…";
         using(var view=new WebView2{Visible=false}) {
             Controls.Add(view);
@@ -128,6 +179,8 @@ public class Guide : Form {
                 Catalog p=await Planner.Load(view,link.Text);
                 if(IsDisposed)return;
                 DisplayPlan(p,link.Text);
+                try {recent.Remember(link.Text,title.Text);}
+                catch(Exception ex) {MessageBox.Show(this,"已导入，但无法保存历史："+ex.Message,Text);}
             } catch(Exception ex) {
                 if(!IsDisposed) {
                     status.Text="导入失败，未替换参考盘";
@@ -140,7 +193,10 @@ public class Guide : Form {
                 }
             } finally {
                 loading=false;
-                if(!IsDisposed)import.Enabled=link.Enabled=true;
+                if(!IsDisposed) {
+                    history.Enabled=import.Enabled=link.Enabled=variants.Enabled=true;
+                    import.Text="导入";
+                }
             }
         }
     }
@@ -151,7 +207,7 @@ public class Guide : Form {
             var p=list.variants[i];
             variants.Items.Add((i+1)+"  "+p.title+(p.error==null?"":"（无可用盘面）"));
         }
-        title.Text="暗黑核   /   "+list.variants.Length+" 个方案   ·   在下拉框切换";
+        title.Text=String.IsNullOrWhiteSpace(list.buildTitle)?"BD "+baseUrl.Split('=')[1]:list.buildTitle;
         variants.SelectedIndex=list.selected;
     }
     public void CheckVariants() {
@@ -165,6 +221,32 @@ public class Guide : Form {
         variants.SelectedIndex=catalog.selected;
         map.Fit();
         Console.WriteLine("Verified {0} selections and pan limits",catalog.variants.Length);
+        ShowGear(true);
+        for(int i=0;i<catalog.variants.Length;i++) {
+            variants.SelectedIndex=i;
+            if(gear.Current!=catalog.variants[i])throw new Exception("装备切换异常");
+        }
+        variants.SelectedIndex=catalog.selected;
+        ShowGear(false);
+        Console.WriteLine("Verified {0} equipment selections",catalog.variants.Length);
+    }
+    public void ShowGear(bool show,bool onlyMaster=false) {
+        Stop();
+        showingGear=show;
+        switchPage.Text=show?"巅峰盘":"装备";
+        map.Visible=bottom.Visible=boards.Visible=overview.Visible=!show;
+        filter.Visible=summary.Visible=gear.Visible=gearFooter.Visible=show;
+        if(!show) {
+            gear.Display(null,false);
+            return;
+        }
+        if(onlyMaster)filter.Checked=true;
+        RefreshGear();
+        gear.Focus();
+    }
+    void RefreshGear() {
+        var plan=variants.SelectedIndex<0?null:catalog.variants[variants.SelectedIndex];
+        summary.Text=gear.Display(plan,filter.Checked);
     }
     void SelectVariant() {
         int i=variants.SelectedIndex;
@@ -172,6 +254,7 @@ public class Guide : Form {
         Stop();pitch=0;
         link.Text=baseUrl+"&var="+(i+1);
         var p=catalog.variants[i];
+        if(showingGear)RefreshGear();
         map.Plan=p.error==null?p:null;
         boards.DataSource=p.boards;
         map.Fit();map.Invalidate();
@@ -247,10 +330,10 @@ public class Guide : Form {
         if(m.Msg==0x312 && !loading && !calibrating) {
             switch(m.WParam.ToInt32()) {
                 case 700: if(Visible){Stop();LockPanel(false);Hide();}else Show(); break;
-                case 701: Calibrate();break;
-                case 702: Toggle();break;
+                case 701: if(!showingGear)Calibrate();break;
+                case 702: if(!showingGear)Toggle();break;
                 case 703: if(Visible && enabled[3])LockPanel(!locked);break;
-                case 704: CenterBoard();break;
+                case 704: if(!showingGear)CenterBoard();break;
             }
         }
         base.WndProc(ref m);
