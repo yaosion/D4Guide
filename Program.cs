@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyCompany("阿一")]
 [assembly: AssemblyDescription(Portable.Credit)]
 [assembly: AssemblyCopyright(Portable.Credit)]
-[assembly: AssemblyVersion("2.5.0.0")]
-[assembly: AssemblyFileVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyFileVersion("2.6.0.0")]
 
 static class Program {
     public const string Name="暗黑四 桌面BD小助手";
@@ -22,6 +22,16 @@ static class Program {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         try {
+            if(args.Length==1 && args[0]=="--check-update") {
+                Console.SetOut(new System.IO.StreamWriter(Console.OpenStandardOutput()){AutoFlush=true});
+                var release=Updater.Check();
+                if(release==null)return 2;
+                Console.WriteLine("Current {0}, latest {1}, upgrade {2}",Updater.Current,release.tag_name,
+                    release.Version>Updater.Current);
+                return 0;
+            }
+            if(args.Length==3 && args[0]=="--apply-update")
+                return Updater.Apply(int.Parse(args[1]),Guid.ParseExact(args[2],"N"));
             Portable.Initialize();
             return Run(args);
         } catch(Exception ex) {
@@ -34,7 +44,12 @@ static class Program {
     // Register the embedded assemblies before the JIT resolves WebView2 types.
     [MethodImpl(MethodImplOptions.NoInlining)]
     static int Run(string[] args) {
-        if(args.Length==0) { Application.Run(new Guide()); return 0; }
+        if(args.Length==0) {
+            var guide=new Guide();
+            guide.Shown+=delegate {Updater.Started(guide);};
+            Application.Run(guide);
+            return 0;
+        }
         if(args[0]=="--check") {
             Console.SetOut(new System.IO.StreamWriter(Console.OpenStandardOutput(),new System.Text.UTF8Encoding(false)){AutoFlush=true});
             int code=1;

@@ -40,7 +40,7 @@ public class Guide : Form {
     string keyInfo;
 
     public Guide() {
-        Text=Program.Name+"  2.5";
+        Text=Program.Name+"  "+Updater.Current.ToString(2);
         Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         link.HandleCreated+=(s,e)=>SendMessage(link.Handle,0x1501,new IntPtr(1),"在这里输入bd主页链接");
         TopMost=true;

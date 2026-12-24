@@ -4,9 +4,21 @@
 
 粘贴暗黑核的公开构筑（BD）链接，就能查看整套巅峰盘、接盘顺序、旋转角度和雕文。同一链接里有多套方案时，导入一次就能切换。你可以只看静态路线，也可以按 `F8` 开启画面跟随。所有加点都由你手动完成。
 
-[下载 Windows 单文件版](https://github.com/yaosion/D4Guide/releases/latest) · [更新日志](CHANGELOG.md) · **当前版本** 2.5 · **平台** Windows x64 · **作者** 阿一
+[GitHub 正式版](https://github.com/yaosion/D4Guide/releases/latest) · [更新日志](CHANGELOG.md) · **当前版本** 2.6 · **平台** Windows x64 · **作者** 阿一
 
-**2.5 新功能**　导入后可直接看到 BD 主标题。下次打开小助手，点「历史」就能找回最近 5 个不同的 BD，无需再次粘贴链接。
+**2.6 新功能**　启动时后台检查 GitHub 正式版。发现兼容的更高版本后，程序会自动下载、校验、覆盖并重启，不弹出更新确认。2.5 及更早版本需要先手动升级一次。
+
+## 从旧版升级到 v2.6
+
+退出旧版，下载 [D4Guide-v2.6-win-x64.exe](https://github.com/yaosion/D4Guide/releases/download/v2.6/D4Guide-v2.6-win-x64.exe)，放入有写入权限的文件夹并双击。窗口标题显示 2.6 即升级成功。下次有新正式版时，启动小助手即可自动升级。
+
+## 自动更新
+
+程序向 [yaosion/D4Guide](https://github.com/yaosion/D4Guide/releases/latest) 查询最新正式版，不发送 BD 链接、历史或画面。重启会中断跟随，可从「历史」重新导入 BD。原文件名和本机历史保留，文件名中已有的版本号不会自动改变。
+
+自动替换要求 EXE 所在目录可写且文件系统支持替换。网络不可用、下载校验失败或目录只读时继续使用当前版。新版在显示主窗口前退出时会尝试恢复旧版。若启动超过 20 秒仍未确认，程序保留同目录下的备份，不强制终止新版。
+
+发布时使用 `v主版本.次版本` 或带补丁号的标签，并保持 EXE 程序集版本一致。附件按 `D4Guide-v2.6-win-x64.exe` 格式命名，版本部分与标签一致。程序核对 GitHub 提供的 SHA-256、大小、产品名及程序集版本。校验值与文件来自同一发布渠道，更新依赖该仓库的发布权限安全。使用 `--check-update` 可只查询版本，不安装。
 
 > 本软件是玩家制作的第三方工具，与暴雪和暗黑核没有官方关联。使用前请了解所在服务器的规则并阅读[暴雪关于第三方软件的公告](https://us.forums.blizzard.com/en/d4/t/a-notice-regarding-unauthorized-game-modifying-software-in-diablo-iv/102121)。本项目无法保证账号不受处罚。
 
